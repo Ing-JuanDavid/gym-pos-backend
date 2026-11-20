@@ -13,7 +13,7 @@ async def read_all(service: CustomerServiceDep):
 
 @router.get("/{nuip}", response_model=CustomerPublic)
 async def get_customer(nuip: int, service: CustomerServiceDep):
-    db_customer = service.get_customer(nuip)
+    db_customer = service.read_customer_by_nuip(nuip)
 
     if not db_customer:
         raise not_found("customer")

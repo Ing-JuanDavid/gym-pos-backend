@@ -29,6 +29,25 @@ class CustomerPhotoService:
         )
         return self.session.exec(statement).all()
 
+    def replace_photo(self, data: CustomerPhotoCreate) -> tuple[CustomerPhoto, list[str]]:
+        """Deja UNA sola foto por cliente: borra las anteriores y guarda la nueva
+        en una única transacción. Devuelve la foto nueva y las URLs reemplazadas."""
+        old_photos = self.session.exec(
+            select(CustomerPhoto).where(
+                CustomerPhoto.customer_id == data.customer_id)
+        ).all()
+        old_urls = [p.url for p in old_photos]
+
+        for photo in old_photos:
+            self.session.delete(photo)
+
+        new_photo = CustomerPhoto(url=data.url, customer_id=data.customer_id)
+        self.session.add(new_photo)
+        self.session.commit()
+        self.session.refresh(new_photo)
+
+        return new_photo, old_urls
+
 
 # Si tus otros servicios se inyectan con otro patrón
 # (por ejemplo Depends(get_x_service)), usa el mismo aquí.

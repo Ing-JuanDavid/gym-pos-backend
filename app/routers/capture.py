@@ -77,7 +77,7 @@ async def capture_customer_photo(
             detail="La imagen recibida no es un JPEG válido",
         )
 
-    # 1) Guardar el archivo en la carpeta
+    # 1) Guardar el archivo nuevo
     CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
 
     filename = (
@@ -88,20 +88,23 @@ async def capture_customer_photo(
 
     await asyncio.to_thread(file_path.write_bytes, image)
 
-    # 2) Guardar solo la URL en la base de datos
+    # 2) En la BD: borrar las fotos anteriores y guardar la nueva (una transacción)
     url = f"{CAPTURES_URL}/{filename}"
 
     try:
-        db_photo = photo_service.create_photo(
-            CustomerPhotoCreate(
-                url=url,
-                customer_id=db_customer.customer_id,
-            )
+        db_photo, old_urls = photo_service.replace_photo(
+            CustomerPhotoCreate(url=url, customer_id=db_customer.customer_id)
         )
     except Exception:
-        # Si falla la BD, no dejar el archivo huérfano
+        # Si falla la BD, no dejar el archivo nuevo huérfano; las anteriores siguen intactas
         file_path.unlink(missing_ok=True)
         raise
+
+    # 3) Solo ahora que la nueva existe se eliminan los archivos anteriores
+    for old_url in old_urls:
+        old_file = CAPTURES_DIR / Path(old_url).name
+        if old_file != file_path:
+            await asyncio.to_thread(old_file.unlink, missing_ok=True)
 
     return {
         "message": "Foto capturada",
