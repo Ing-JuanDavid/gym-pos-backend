@@ -73,6 +73,7 @@ class MembershipService:
                 Membership,
                 Customer.first_name,
                 Customer.last_name,
+                Customer.nuip,
                 Plan.name
             )
             .join(
@@ -101,9 +102,10 @@ class MembershipService:
                 customer_id=membership.customer_id,
                 customer_name=f"{first_name} {last_name}",
                 plan_id=membership.plan_id,
-                plan_name=plan_name
+                plan_name=plan_name,
+                nuip=nuip
             )
-            for membership, first_name, last_name, plan_name in rows
+            for membership, first_name, last_name, nuip, plan_name in rows
         ]
 
     def list_memberships(self, active: bool | None) -> list[MembershipPublic]:
@@ -125,6 +127,7 @@ class MembershipService:
                 Membership,
                 Customer.first_name,
                 Customer.last_name,
+                Customer.nuip,
                 Plan.name
             )
             .join(
@@ -165,9 +168,10 @@ class MembershipService:
                 customer_id=membership.customer_id,
                 customer_name=f"{first_name} {last_name}",
                 plan_id=membership.plan_id,
-                plan_name=plan_name
+                plan_name=plan_name,
+                nuip=nuip
             )
-            for membership, first_name, last_name, plan_name in rows
+            for membership, first_name, last_name, nuip, plan_name in rows
         ]
 
     # UPDATE

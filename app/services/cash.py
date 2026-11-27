@@ -6,6 +6,7 @@ from datetime import datetime, time
 from fastapi import Depends
 from typing import Annotated
 from app.utilities.exceptions import conflict, not_found
+from app.models.cash_movement import MovementType
 
 
 class CashSessionService:
@@ -39,14 +40,12 @@ class CashSessionService:
         statement = (
             select(CashSession)
             .where(
-                or_(
-                    (
-                        CashSession.opened_at >= start_of_day) & (
-                        CashSession.opened_at <= end_of_day),
-                    CashSession.closed_at == None
-                )
+                CashSession.opened_at >= start_of_day,
+                CashSession.opened_at <= end_of_day,
+                CashSession.closed_at.is_(None)
             )
         )
+
         return self.session.exec(statement).first()
 
     # Listar todas las sesiones
@@ -55,20 +54,53 @@ class CashSessionService:
         return self.session.exec(statement).all()
 
     # Cerrar sesión de caja
-    def close(self, session_id: int, closing_balance: int) -> Optional[CashSession]:
+    def close(
+        self,
+        session_id: int,
+        closing_balance: int
+    ) -> Optional[CashSession]:
+
         session = self.get(session_id)
+
         if not session:
             raise not_found("session")
 
-        if session.closed_at != None:
-            raise conflict("cash alerady closed")
+        if session.closed_at is not None:
+            raise conflict("cash already closed")
+
+        total_entries = sum(
+            m.amount
+            for m in session.movements
+            if m.movement_type == MovementType.ENTRADA
+        )
+
+        total_exits = sum(
+            m.amount
+            for m in session.movements
+            if m.movement_type == MovementType.SALIDA
+        )
+
+        session.total_balance = (
+            session.opening_balance +
+            total_entries -
+            total_exits
+        )
+
         session.closing_balance = closing_balance
+
         session.closed_at = datetime.now()
-        session.total_balance = sum(m.amount for m in session.movements)
-        session.difference = session.total_balance - session.closing_balance
+
+        session.difference = (
+            session.total_balance -
+            session.closing_balance
+        )
+
         self.session.add(session)
+
         self.session.commit()
+
         self.session.refresh(session)
+
         return session
 
     # Eliminar sesión

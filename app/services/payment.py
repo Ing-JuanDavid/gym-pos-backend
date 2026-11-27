@@ -13,6 +13,7 @@ from typing import Annotated
 from app.services.sale import SaleService, SaleServiceDep
 from app.models.sale import SaleStatus, SaleDetail
 from app.models.cash_movement import CashMovement, MovementType
+from app.services.cash import CashSessionService, CashSessionServiceDep
 from app.models.payment import PaymentMethod
 from app.services.cash_movement import CashMovementService, CashMovementServiceDep
 from app.services.membership import MembershipService, MembershipServiceDep
@@ -30,13 +31,15 @@ class PaymentService:
         sale_service: SaleService,
         cash_movement_service: CashMovementService,
         membership_service: MembershipService,
-        plan_service: PlanService
+        plan_service: PlanService,
+        cash_service: CashSessionService
     ):
         self.session = session
         self.sale_service = sale_service
         self.cash_movement_service = cash_movement_service
         self.membership_service = membership_service
         self.plan_service = plan_service
+        self.cash_service = cash_service
 
     def get_payments(self) -> list[Payment]:
 
@@ -48,12 +51,17 @@ class PaymentService:
             db_sale = self.sale_service.get_sale(sale_id)
 
             if db_sale.status == SaleStatus.PAGADA:
-                raise conflict("sale already paid")
+                raise conflict("venta pagada")
 
             pending_amount = self.sale_service.get_pending_amount(db_sale)
 
             if payment.amount > pending_amount:
-                raise conflict("invald amount")
+                raise conflict("monto invalido")
+
+            opened_cash = self.cash_service.get_current_cash()
+
+            if not opened_cash:
+                raise conflict("Debe abrir la caja primero")
 
             # payment
             db_payment = Payment(
@@ -64,10 +72,11 @@ class PaymentService:
 
             db_sale.payments.append(db_payment)
             pending_amount -= payment.amount
-            db_sale.status = SaleStatus.PAGADA if pending_amount == 0 else SaleStatus.PARCIAL
 
-            if db_sale.status == SaleStatus.PAGADA:
+            if db_sale.status == SaleStatus.PENDIENTE:
                 self.confirm_purchase(db_sale)
+
+            db_sale.status = SaleStatus.PAGADA if pending_amount == 0 else SaleStatus.PARCIAL
             #  create a cash movmeent
             self.cash_movement_service.create_movement(
                 db_payment.amount, db_payment.payment_method, MovementType.ENTRADA)
@@ -103,6 +112,7 @@ class PaymentService:
                 db_product.stock -= d.quantity
 
             elif d.item_type == "PLAN":
+                print("membership created")
                 db_plan = self.plan_service.get_plan(d.item_id)
                 db_membership = self.membership_service.create_membership(
                     MembershipCreate(
@@ -112,8 +122,8 @@ class PaymentService:
                 )
 
 
-def get_payment_service(session: SessionDep, sale_service: SaleServiceDep, cash_movement_service: CashMovementServiceDep, membership_service: MembershipServiceDep, plan_service: PlanServiceDep) -> PaymentService:
-    return PaymentService(session, sale_service, cash_movement_service, membership_service, plan_service)
+def get_payment_service(session: SessionDep, sale_service: SaleServiceDep, cash_movement_service: CashMovementServiceDep, membership_service: MembershipServiceDep, plan_service: PlanServiceDep, cash_service: CashSessionServiceDep) -> PaymentService:
+    return PaymentService(session, sale_service, cash_movement_service, membership_service, plan_service, cash_service)
 
 
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]

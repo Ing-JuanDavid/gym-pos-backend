@@ -7,3 +7,8 @@ from app.models.cash_movement import PaymentMethod, MovementType
 #     payment_type: PaymentMethod
 #     movement_type: MovementType
 #     session_id: int = Field(gt=0)
+
+
+class CashOutRequest(BaseModel):
+    amount: int
+    method: PaymentMethod

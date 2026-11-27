@@ -56,7 +56,7 @@ def list_memberships(
 # UPDATE
 
 
-@router.put("/{membership_id}", response_model=MembershipPublic)
+@router.patch("/{membership_id}", response_model=MembershipPublic)
 def update_membership(
     membership_id: int,
     membership: MembershipUpdate,

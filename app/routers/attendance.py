@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from app.services.attendance import AttendanceService, AttendanceServiceDep
 from app.services.customer import CustomerService, CustomerServiceDep
-from app.schemes.attendance import AttendanceCreate, AttendancePublic
+from app.schemes.attendance import AttendanceCreate, AttendancePublic, AttendanceResponse
 from app.utilities.exceptions import not_found
 from app.schemes.attendance import AttendanceListItem
 
@@ -17,12 +17,12 @@ def list_attendances(
     return service.list_attendances_items()
 
 
-@router.post("/customer/{nuip}/checkin", response_model=AttendancePublic)
+@router.post("/customer/{nuip}/checkin", response_model=AttendanceResponse)
 def check_in(
     nuip: int,
     service: AttendanceServiceDep
 ):
-    return service.check_in(nuip)
+    return service.register_attendance(nuip)
 
 # UPDATE (Check-out)
 

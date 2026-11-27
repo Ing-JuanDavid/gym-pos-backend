@@ -33,3 +33,4 @@ class MembershipListItem(BaseModel):
 
     plan_id: int
     plan_name: str
+    nuip: int

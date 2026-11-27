@@ -3,11 +3,12 @@ from typing import Annotated
 from fastapi import Depends
 from sqlmodel import create_engine, SQLModel, Session
 import app.models
-from app.config import settings
+# from app.config import settings
 
 
 # engine creation
-engine = create_engine(settings.database_url, echo=True)
+engine = create_engine(
+    "postgresql+psycopg://postgres:root@localhost:5432/gym_db", echo=True)
 
 
 # create tables.

@@ -19,7 +19,7 @@ class CashMovementService:
         cash = self.cash_service.get_current_cash()
 
         if not cash:
-            raise conflict("there's no cash opened")
+            raise conflict("No hay una caja abierta")
 
         movement = CashMovement(
             amount=amount,
@@ -34,6 +34,7 @@ class CashMovementService:
         return movement
 
     # Obtener por ID
+
     def get(self, movement_id: int) -> Optional[CashMovement]:
         return self.session.get(CashMovement, movement_id)
 
